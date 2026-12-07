@@ -33,7 +33,7 @@
 - [x] 配置 `acde.config.jsonc` 与 actions
 - [x] 写 `README.md`、`LICENSE` 和补丁说明
 - [x] 本地 `acdev check` / `acdev build` 验证（含真实运行时）
-- [ ] 推送到 GitHub 并查看 Actions
+- [x] 推送到 GitHub 并查看 Actions
 
 ## 进度记录
 
@@ -122,3 +122,15 @@
   自动跟随首页重定向时丢失 Unix socket 参数，改为显式保持 socket 跟随。
 - 增加按上游提交和构建脚本隔离的 runtime 缓存，源码构建成功即保存，避免
   每次功能测试修正都重新编译。
+
+### 2026-12-07 验收通过与交付
+
+- CI `47817531697`：源码构建、5 项 actions 回归、`acdev check`、
+  `acdev build`、加载真实 preload 的完整功能冒烟均成功。
+- 实测通过：管理员登录、上传并索引、JPEG 缩略图、相机 EXIF、创建相册并
+  加入照片、关键词/同日查询、排除其他日期、WebSocket 首条认证与配置事件。
+- 安装产物改为 `photoprism-linux-x64.tar.gz`，保留 Linux 可执行权限和符号链接；
+  不将本地 1.9 GB runtime 或导出包提交 Git。
+- 将任务分支快进提交到审核使用的 main；最终 main CI 和下载入口见交付回复。
+- 验证范围为真实 Linux 程序/API、总管处理函数及 Dopame preload；尚未在
+  完整 Dopame OS 图形界面中进行人工审核。

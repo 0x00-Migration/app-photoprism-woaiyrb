@@ -58,9 +58,10 @@ jobs:
           docker run --rm -e PHOTOPRISM_INDEX_WORKERS=1 \
             -v "$PWD:/repo:ro" -w /repo oven/bun:debian \
             bun scripts/smoke-runtime.ts .acde/backend/src/server.js
+      - name: Archive installable package with Linux permissions
+        run: tar -czf photoprism-linux-x64.tar.gz -C .acde .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-${{ github.sha }}
-          path: .acde/
-          include-hidden-files: true
+          path: photoprism-linux-x64.tar.gz
           retention-days: 30

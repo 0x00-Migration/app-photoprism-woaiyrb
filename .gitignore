@@ -1,6 +1,7 @@
 node_modules/
 .acde/
 runtime/
+photoprism-linux-x64.tar.gz
 .photoprism-data/
 upstream/build/
 upstream/storage/

@@ -64,6 +64,8 @@ acdev build
 
 Pushed commits 会在 GitHub Actions 里自动构建 `runtime/` 后运行
 `acdev check` 和 `acdev build`，安装包在 Actions 的 Artifacts 里。
+Artifact 内的 `photoprism-linux-x64.tar.gz` 保留原生程序的 Linux 可执行权限；
+解压该 tar 包后得到包含 `package.json`、`backend/` 和 `web/` 的完整应用。
 
 CI 还会运行 `bun test scripts/actions.test.js`，并在干净 Linux 容器中执行：
 
