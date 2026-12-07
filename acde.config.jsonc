@@ -3,7 +3,7 @@
   "type": "app",
   "id": "photoprism",
   "label": "PhotoPrism",
-  "icon": "photo",
+  "icon": "camera-photo",
   // The window is rendered by the backend so the PhotoPrism UI and its API share one origin.
   "entry": "/",
   "capabilities": {

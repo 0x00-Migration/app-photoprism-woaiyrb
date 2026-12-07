@@ -54,3 +54,5 @@
   `NOTICE`、`patches/README.md` 就位。
 - 尚未本地构建运行时：Docker 配置的代理端口 `7890` 与当前 Clash 实际
   监听端口 `7897` 不一致，拉取构建镜像前需要先修正或改走 CI。
+- 本地 `acdev check` / `acdev build` 已通过（`runtime/` 为空占位，
+  真实 PhotoPrism 运行时待构建后验证）。
