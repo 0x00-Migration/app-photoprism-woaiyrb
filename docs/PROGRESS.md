@@ -28,10 +28,10 @@
 - [x] 确认 GitHub 推送权限（push: true）
 - [x] 建任务分支 `codex/photoprism-migration`
 - [x] 加 `upstream/` 子模块并固定版本 `261029-963b58c50`
-- [ ] 阅读上游构建方式，准备 Linux x86_64 构建
-- [ ] 写 JS 后端启动器和配置
-- [ ] 配置 `acde.config.jsonc` 与 actions
-- [ ] 写 `README.md`、`LICENSE` 和补丁说明
+- [x] 阅读上游构建方式，准备 Linux x86_64 构建
+- [x] 写 JS 后端启动器和配置
+- [x] 配置 `acde.config.jsonc` 与 actions
+- [x] 写 `README.md`、`LICENSE` 和补丁说明
 - [ ] 本地 `acdev check` / `acdev build` 验证
 - [ ] 推送到 GitHub 并查看 Actions
 
@@ -43,3 +43,14 @@
 - 确认 GitHub 推送权限（push: true）。
 - 建任务分支 `codex/photoprism-migration`。
 - 加 PhotoPrism 上游子模块，固定到 `261029-963b58c50`（AGPL-3.0）。
+
+### 2026-12-07 适配层初稿
+
+- 写 `src/server.ts`：薄后端拉起 PhotoPrism 子进程、指定 SQLite 和
+  数据目录、同源转发 HTTP/WebSocket，并在页面注入 actions 脚本。
+- `acde.config.jsonc`：`photoprism` / `PhotoPrism`，`entry: "/"`，
+  `backend.files` 带 `runtime/` 与 `public/`，声明 4 个 actions。
+- 写 `scripts/build-runtime.sh` 和 CI 构建步骤；`README.md`、`LICENSE`、
+  `NOTICE`、`patches/README.md` 就位。
+- 尚未本地构建运行时：Docker 配置的代理端口 `7890` 与当前 Clash 实际
+  监听端口 `7897` 不一致，拉取构建镜像前需要先修正或改走 CI。
