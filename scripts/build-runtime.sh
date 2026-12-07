@@ -14,6 +14,8 @@ docker run --rm --platform linux/amd64 --pull=always \
   bash -lc '
     set -euo pipefail
     cd /go/src/github.com/photoprism/upstream
+    git config --global --add safe.directory /go/src/github.com/photoprism/upstream
+    git describe --always
     rm -rf /out/photoprism
     make all
     make install DESTDIR=/out/photoprism
@@ -21,7 +23,7 @@ docker run --rm --platform linux/amd64 --pull=always \
     rm -rf /out/photoprism
 
     mkdir -p /out/bin
-    ./scripts/dist/install-ffmpeg.sh /out/ffmpeg
+    ./scripts/dist/install-ffmpeg.sh latest /out/ffmpeg
     cp -a /out/ffmpeg/bin/. /out/bin/
     rm -rf /out/ffmpeg
 

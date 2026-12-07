@@ -64,6 +64,7 @@ async function startUpstream() {
 
   const env = {
     ...process.env,
+    LD_LIBRARY_PATH: [join(runtimeDir, "lib"), process.env.LD_LIBRARY_PATH].filter(Boolean).join(":"),
     PATH: [...new Set([binDir, process.env.PATH ?? ""])].join(delimiter),
     PERL5LIB: join(runtimeDir, "share", "perl5"),
     PHOTOPRISM_HTTP_HOST: upstreamHost,

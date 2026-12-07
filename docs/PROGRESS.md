@@ -79,3 +79,18 @@
   改为字符串截取提取 `ldd` 路径后修复；`bash -n` 语法检查通过。
 - 第二次 CI 失败：容器里只挂 `upstream/`，`git describe` 找不到父仓库的
   `.git/modules/upstream`；改为挂整个项目根，容器内 `cd upstream` 后修复。
+
+### 2026-12-07 接续修复 CI
+
+- 目标：修复运行时构建失败，完成本地检查与 Linux CI 验证。
+- CI `47785188401` 的失败日志确认：容器 root 与源码所有者不同，Git
+  拒绝执行 `git describe`，阻断 `make install`。
+- 保留用户新增的精确 `safe.directory` 配置和版本预检，并恢复被替换掉的
+  `cd upstream`；只在临时构建容器内信任该子模块路径。
+- 修正 FFmpeg 安装器调用为 `latest /out/ffmpeg`（上游第一个参数是版本）。
+- 在干净 Bun/Debian 容器复现未设置动态库路径时报缺库；后端为子进程设置
+  随包 `runtime/lib` 后，真实状态接口和管理员登录通过。
+- 验证：`bash -n`、`acdev check --platform linux`、`acdev build` 通过；
+  Linux 临时仓库成功复现跨用户 Git 拒绝，并验证精确 safe.directory 可解除。
+- 本地 SDK 1.2.3 与 acdev 1.2.3-ces.2 的版本提示、约 1.9 GB 包体积提示仍在；
+  CI 使用匹配 SDK 的 acdev 1.2.3。接下来确认 CI 完整源码构建。
