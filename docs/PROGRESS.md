@@ -27,10 +27,19 @@
 - [x] 克隆空白仓库到 `D:\CodexProjects\app-photoprism-woaiyrb`
 - [x] 确认 GitHub 推送权限（push: true）
 - [x] 建任务分支 `codex/photoprism-migration`
-- [ ] 加 `upstream/` 子模块并固定版本
+- [x] 加 `upstream/` 子模块并固定版本 `261029-963b58c50`
 - [ ] 阅读上游构建方式，准备 Linux x86_64 构建
 - [ ] 写 JS 后端启动器和配置
 - [ ] 配置 `acde.config.jsonc` 与 actions
 - [ ] 写 `README.md`、`LICENSE` 和补丁说明
 - [ ] 本地 `acdev check` / `acdev build` 验证
 - [ ] 推送到 GitHub 并查看 Actions
+
+## 进度记录
+
+### 2026-12-07 工程骨架
+
+- 克隆空白仓库到 `D:\CodexProjects\app-photoprism-woaiyrb`。
+- 确认 GitHub 推送权限（push: true）。
+- 建任务分支 `codex/photoprism-migration`。
+- 加 PhotoPrism 上游子模块，固定到 `261029-963b58c50`（AGPL-3.0）。
