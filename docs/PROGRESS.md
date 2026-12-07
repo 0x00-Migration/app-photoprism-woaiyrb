@@ -77,3 +77,5 @@
   本地 `runtime/` 不入库。
 - 首次 CI 失败：`build-runtime.sh` 外层单引号被内层 awk 单引号截断，
   改为字符串截取提取 `ldd` 路径后修复；`bash -n` 语法检查通过。
+- 第二次 CI 失败：容器里只挂 `upstream/`，`git describe` 找不到父仓库的
+  `.git/modules/upstream`；改为挂整个项目根，容器内 `cd upstream` 后修复。

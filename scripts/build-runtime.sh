@@ -8,19 +8,19 @@ rm -rf "${RUNTIME_DIR}"
 mkdir -p "${RUNTIME_DIR}"
 
 docker run --rm --platform linux/amd64 --pull=always \
-  -v "${ROOT}/upstream:/go/src/github.com/photoprism/photoprism" \
+  -v "${ROOT}:/go/src/github.com/photoprism" \
   -v "${RUNTIME_DIR}:/out" \
   photoprism/develop:jammy \
   bash -lc '
     set -euo pipefail
-    cd /go/src/github.com/photoprism/photoprism
+    cd /go/src/github.com/photoprism/upstream
     rm -rf /out/photoprism
     make all
     make install DESTDIR=/out/photoprism
     cp -a /out/photoprism/. /out/
     rm -rf /out/photoprism
 
-    mkdir -p /out/bin /out/lib/perl
+    mkdir -p /out/bin
     ./scripts/dist/install-ffmpeg.sh /out/ffmpeg
     cp -a /out/ffmpeg/bin/. /out/bin/
     rm -rf /out/ffmpeg
