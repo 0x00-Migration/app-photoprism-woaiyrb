@@ -106,3 +106,15 @@
   action 登录，剩余功能待 CI 验证，不能视为已通过。
 - 本机 Docker/WSL 在测试时多次退出，随后 Windows 报分页空间不足；停止 Docker
   释放测试资源，完整运行验证交由 GitHub Linux CI。
+
+### 2026-12-07 适配 Dopame 私有套接字
+
+- 官方后端文档与生成的 `acde-listen.js` 证明 `net.listen(0)` 会被改写为
+  `0.sock`，不能用于寻找原生服务的 TCP 端口。改用上游原生 Unix socket
+  支持，路径为 `$ACDE_APP_SOCKETS/photoprism.sock`；HTTP 使用 Bun 的 unix
+  参数，WebSocket 使用固定 `ws` 版本的 Unix 客户端。
+- 冒烟测试改为加载真实 `acde-listen.js`，经应用私有 socket 发请求。
+- 本地 Bun HTTP/WS Unix socket 收发验证通过；check、build、5 项回归通过。
+- CI `47815006982` 的源码构建与打包已全部成功，真实上传、索引与缩略图生成
+  日志正常；关键词查询未命中。测试素材补充标准 EXIF 描述关键词，并增加
+  查询诊断，下一轮确认完整验收。

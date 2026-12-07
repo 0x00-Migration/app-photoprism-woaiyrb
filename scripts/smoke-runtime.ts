@@ -1,10 +1,12 @@
 // Run inside Linux: bun scripts/smoke-runtime.ts .acde/backend/src/server.js
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { resolve, join } from "node:path";
+import { dirname, resolve, join } from "node:path";
+import { existsSync } from "node:fs";
 import { createServer } from "node:net";
 import { runInNewContext } from "node:vm";
+import WebSocket from "ws";
 
 const root = resolve(import.meta.dir, "..");
 const entry = resolve(process.argv[2] ?? join(root, "src/server.ts"));
@@ -14,9 +16,13 @@ await new Promise<void>((done) => probe.listen(0, "127.0.0.1", done));
 const port = (probe.address() as { port: number }).port;
 await new Promise<void>((done) => probe.close(() => done()));
 const base = `http://127.0.0.1:${port}`;
-const backend = Bun.spawn([process.execPath, entry], {
+const preload = join(dirname(entry), "acde-listen.js");
+const sockets = join(data, "sockets");
+await mkdir(sockets);
+const socket = existsSync(preload) ? join(sockets, `${port}.sock`) : undefined;
+const backend = Bun.spawn([process.execPath, ...(socket ? ["--preload", preload] : []), entry], {
   cwd: root,
-  env: { ...process.env, ACDE_APP_DATA: data, PORT: String(port) },
+  env: { ...process.env, ACDE_APP_DATA: data, ACDE_APP_SOCKETS: sockets, PORT: String(port) },
   stdout: "pipe", stderr: "pipe",
 });
 const output = new Response(backend.stdout).text();
@@ -24,7 +30,7 @@ const errors = new Response(backend.stderr).text();
 const call = { signal: AbortSignal.timeout(180_000), progress() {} };
 
 async function request(path: string, init: RequestInit = {}) {
-  return fetch(new URL(path, base), { ...init, signal: init.signal ?? call.signal });
+  return fetch(new URL(path, base), { ...init, unix: socket, signal: init.signal ?? call.signal });
 }
 
 try {
@@ -69,6 +75,10 @@ try {
     if (results.count > 0) break;
     await Bun.sleep(1000);
   }
+  if (results.count !== 1) {
+    console.error("Indexed fixture diagnostic:", JSON.stringify(await action("search_photos", {})));
+    console.error("Date filter diagnostic:", JSON.stringify(await action("search_photos", { date: "2026-12-07" })));
+  }
   assert.equal(results.count, 1, "uploaded fixture must match keyword and EXIF date");
   const photo = results.photos[0];
   assert.match(photo.TakenAtLocal ?? photo.TakenAt, /^2026-12-07/);
@@ -84,15 +94,15 @@ try {
   })).json();
   const auth = { "X-Auth-Token": session.access_token };
   await new Promise<void>((done, reject) => {
-    const socket = new WebSocket(base.replace("http:", "ws:") + "/api/v1/ws");
-    const timer = setTimeout(() => { socket.close(); reject(new Error("WebSocket authentication timed out")); }, 10_000);
-    socket.onopen = () => socket.send(JSON.stringify({ session: session.access_token }));
-    socket.onerror = () => { clearTimeout(timer); reject(new Error("WebSocket failed")); };
-    socket.onmessage = (event) => {
+    const client = new WebSocket(socket ? `ws+unix://${socket}:/api/v1/ws` : base.replace("http:", "ws:") + "/api/v1/ws");
+    const timer = setTimeout(() => { client.close(); reject(new Error("WebSocket authentication timed out")); }, 10_000);
+    client.onopen = () => client.send(JSON.stringify({ session: session.access_token }));
+    client.onerror = () => { clearTimeout(timer); reject(new Error("WebSocket failed")); };
+    client.onmessage = (event) => {
       const message = JSON.parse(String(event.data));
       if (message.event !== "config.updated") return;
       clearTimeout(timer);
-      socket.close();
+      client.close();
       if (message.data?.config?.previewToken) done();
       else reject(new Error("WebSocket did not authenticate the initial message"));
     };

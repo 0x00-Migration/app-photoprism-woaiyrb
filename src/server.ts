@@ -1,9 +1,10 @@
 // @ts-nocheck
 /// <reference types="@acde/api/app" />
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { createServer } from "node:net";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
+import WebSocket from "ws";
 
 const runtimeDir = join(import.meta.dir, "..", "runtime");
 const binDir = join(runtimeDir, "bin");
@@ -19,8 +20,8 @@ const databasePath = join(storageDir, "photoprism.db");
 
 const adminUser = "admin";
 const adminPassword = "photoprism";
-const upstreamHost = "127.0.0.1";
-let upstreamPort = 0;
+const upstreamSocketDir = process.env.ACDE_APP_SOCKETS ?? mkdtempSync(join(tmpdir(), "photoprism-"));
+const upstreamSocket = join(upstreamSocketDir, "photoprism.sock");
 let upstreamReady = false;
 let child = null;
 
@@ -28,22 +29,6 @@ function ensureDataDirs() {
   mkdirSync(storageDir, { recursive: true });
   mkdirSync(originalsDir, { recursive: true });
   mkdirSync(importDir, { recursive: true });
-}
-
-function findFreePort() {
-  return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.once("error", reject);
-    probe.listen(0, upstreamHost, () => {
-      const address = probe.address();
-      if (address && typeof address === "object") {
-        const port = address.port;
-        probe.close(() => resolve(port));
-      } else {
-        reject(new Error("could not find a free loopback port"));
-      }
-    });
-  });
 }
 
 function stopUpstream() {
@@ -59,7 +44,7 @@ async function startUpstream() {
     throw new Error(`PhotoPrism binary not found: ${binaryPath}`);
   }
 
-  upstreamPort = await findFreePort();
+  mkdirSync(upstreamSocketDir, { recursive: true });
   const args = ["start"];
 
   const env = {
@@ -67,8 +52,7 @@ async function startUpstream() {
     LD_LIBRARY_PATH: [join(runtimeDir, "lib"), process.env.LD_LIBRARY_PATH].filter(Boolean).join(":"),
     PATH: [...new Set([binDir, process.env.PATH ?? ""])].join(delimiter),
     PERL5LIB: join(runtimeDir, "share", "perl5"),
-    PHOTOPRISM_HTTP_HOST: upstreamHost,
-    PHOTOPRISM_HTTP_PORT: String(upstreamPort),
+    PHOTOPRISM_HTTP_HOST: `unix:${upstreamSocket}`,
     PHOTOPRISM_STORAGE_PATH: storageDir,
     PHOTOPRISM_ORIGINALS_PATH: originalsDir,
     PHOTOPRISM_IMPORT_PATH: importDir,
@@ -90,12 +74,13 @@ async function startUpstream() {
     console.error(`[photoprism] exited code=${code} signal=${signal}`);
     child = null;
     upstreamReady = false;
+    if (!process.env.ACDE_APP_SOCKETS) rmSync(upstreamSocketDir, { recursive: true, force: true });
   });
 
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
     try {
-      const res = await fetch(`http://${upstreamHost}:${upstreamPort}/api/v1/status`);
+      const res = await fetch("http://acde.local/api/v1/status", { unix: upstreamSocket });
       if (res.ok) {
         upstreamReady = true;
         return;
@@ -112,22 +97,25 @@ function cleanHeaders(headers, keepHost = false) {
     out.delete(name);
   }
   if (!keepHost) {
-    out.set("host", `${upstreamHost}:${upstreamPort}`);
+    out.set("host", "acde.local");
   }
   return out;
 }
 
 async function proxyRequest(req, url) {
-  const target = `http://${upstreamHost}:${upstreamPort}${url.pathname}${url.search}`;
-  const init = { method: req.method, headers: cleanHeaders(req.headers) };
+  const target = `http://acde.local${url.pathname}${url.search}`;
+  const init = { method: req.method, headers: cleanHeaders(req.headers), unix: upstreamSocket, redirect: "manual" };
   if (req.method !== "GET" && req.method !== "HEAD" && req.body) {
     init.body = req.body;
   }
   const upstream = await fetch(target, init);
+  const headers = cleanHeaders(upstream.headers, true);
+  // fetch decodes compressed bodies; their original byte length no longer applies.
+  if (upstream.headers.has("content-encoding")) headers.delete("content-length");
   return new Response(upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
-    headers: cleanHeaders(upstream.headers, true),
+    headers,
   });
 }
 
@@ -167,7 +155,7 @@ function requestUrl(req) {
 }
 
 function connectUpstreamSocket(ws) {
-  const client = new WebSocket(`ws://${upstreamHost}:${upstreamPort}${ws.data.path}`);
+  const client = new WebSocket(`ws+unix://${upstreamSocket}:${ws.data.path}`);
   ws.data.client = client;
   ws.data.pending = [];
   client.onopen = () => {

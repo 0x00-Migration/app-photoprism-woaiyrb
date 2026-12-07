@@ -25,8 +25,8 @@
   - ffmpeg / ffprobe `n9.1-12-g79619c55e3`（固定 BtbN 构建与 SHA-256）
   - exiftool（Perl 脚本，需要系统 Perl）
   - SQLite（数据库文件在应用数据目录）
-- 通信方式：PhotoPrism 子进程监听 `127.0.0.1` 的空闲端口，由 JS 后端
-  拉起并转发；页面只访问同源 `/api/v1`。
+- 通信方式：PhotoPrism 子进程监听 `$ACDE_APP_SOCKETS/photoprism.sock`，
+  JS 后端经 AF_UNIX 转发 HTTP 与 WebSocket；页面只访问同源 `/api/v1`。
 - 管理员账号：`admin` / `photoprism`，首次启动时创建。
 
 ## 核心功能怎么验

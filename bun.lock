@@ -4,6 +4,9 @@
   "workspaces": {
     "": {
       "name": "photoprism",
+      "dependencies": {
+        "ws": "8.23.1",
+      },
       "devDependencies": {
         "@acde/api": "file:./.acde-sdk",
       },
@@ -11,5 +14,7 @@
   },
   "packages": {
     "@acde/api": ["@acde/api@file:.acde-sdk", {}],
+
+    "ws": ["ws@8.23.1", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA=="],
   }
 }
