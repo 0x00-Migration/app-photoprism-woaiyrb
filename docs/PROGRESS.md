@@ -75,3 +75,5 @@
   `req.url`；转发时去掉 `content-encoding`，保证注入后的 HTML 正常。
 - CI 仍从上游源码构建 `runtime/`（`scripts/build-runtime.sh`），
   本地 `runtime/` 不入库。
+- 首次 CI 失败：`build-runtime.sh` 外层单引号被内层 awk 单引号截断，
+  改为字符串截取提取 `ldd` 路径后修复；`bash -n` 语法检查通过。

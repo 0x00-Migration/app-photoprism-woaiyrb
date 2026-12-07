@@ -33,7 +33,14 @@ docker run --rm --platform linux/amd64 --pull=always \
     # Bundle the shared libraries PhotoPrism links against (libvips, glib, ...).
     collect_libs() {
       local target="$1"
-      ldd "$target" 2>/dev/null | awk '/=> \// {print $3}' | while read -r lib; do
+      ldd "$target" 2>/dev/null | while read -r line; do
+        case "$line" in
+          *"=>"* ) ;;
+          * ) continue ;;
+        esac
+        local lib
+        lib="${line##*=> }"
+        lib="${lib%% *}"
         [ -e "$lib" ] || continue
         local real
         real="$(readlink -f "$lib")"
