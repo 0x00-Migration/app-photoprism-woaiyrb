@@ -169,7 +169,11 @@ function requestUrl(req) {
 function connectUpstreamSocket(ws) {
   const client = new WebSocket(`ws://${upstreamHost}:${upstreamPort}${ws.data.path}`);
   ws.data.client = client;
-  client.onopen = () => {};
+  ws.data.pending = [];
+  client.onopen = () => {
+    for (const message of ws.data.pending) client.send(message);
+    ws.data.pending = [];
+  };
   client.onmessage = (event) => {
     try {
       ws.send(event.data);
@@ -243,7 +247,8 @@ Bun.serve({
     message(ws, message) {
       if (ws.data.client) {
         try {
-          ws.data.client.send(message);
+          if (ws.data.client.readyState === WebSocket.OPEN) ws.data.client.send(message);
+          else if (ws.data.client.readyState === WebSocket.CONNECTING) ws.data.pending.push(message);
         } catch {}
       }
     },

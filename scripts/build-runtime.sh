@@ -23,8 +23,16 @@ docker run --rm --platform linux/amd64 --pull=always \
     rm -rf /out/photoprism
 
     mkdir -p /out/bin
-    ./scripts/dist/install-ffmpeg.sh latest /out/ffmpeg
+    # Pin a published static archive; avoid the upstream latest-asset API lookup.
+    curl -fL --retry 3 --connect-timeout 30 \
+      https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-06-12-40/ffmpeg-n9.1-12-g79619c55e3-linux64-gpl-9.1.tar.xz \
+      -o /tmp/photoprism-ffmpeg.tar.xz
+    echo "4e6bd1dd17359d4be6e3cc862e7f8a46b767bb06c90b31e698d4d24de1e1c20b  /tmp/photoprism-ffmpeg.tar.xz" | sha256sum -c -
+    mkdir -p /out/ffmpeg
+    tar --strip-components=1 -xJf /tmp/photoprism-ffmpeg.tar.xz -C /out/ffmpeg
     cp -a /out/ffmpeg/bin/. /out/bin/
+    mkdir -p /out/share/licenses/ffmpeg
+    cp -a /out/ffmpeg/LICENSE* /out/share/licenses/ffmpeg/
     rm -rf /out/ffmpeg
 
     mkdir -p /out/share/perl5

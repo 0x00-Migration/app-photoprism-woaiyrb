@@ -39,9 +39,15 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "root": { "type": "string" },
+          "root": { "type": "string", "enum": ["private", "pictures"] },
           "paths": {
             "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          },
+          "albums": {
+            "type": "array",
+            "description": "可选：将上传的照片加入这些已有相册 UID。",
             "items": { "type": "string" }
           }
         },
@@ -54,7 +60,7 @@
           "albums": { "type": "array" }
         }
       },
-      "annotations": { "toolRisk": "risky" }
+      "annotations": { "toolRisk": "risky", "longRunning": true }
     },
     {
       "name": "create_album",
@@ -76,12 +82,12 @@
     },
     {
       "name": "search_photos",
-      "description": "按日期或关键字搜索已索引的照片，返回匹配数量与照片列表。",
+      "description": "按拍摄日期或关键字搜索已索引的照片，返回最多 50 张匹配照片及本次返回数量。",
       "inputSchema": {
         "type": "object",
         "properties": {
           "query": { "type": "string" },
-          "date": { "type": "string" }
+          "date": { "type": "string", "description": "拍摄日期，格式为 YYYY-MM-DD。" }
         }
       },
       "outputSchema": {

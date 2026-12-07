@@ -94,3 +94,15 @@
   Linux 临时仓库成功复现跨用户 Git 拒绝，并验证精确 safe.directory 可解除。
 - 本地 SDK 1.2.3 与 acdev 1.2.3-ces.2 的版本提示、约 1.9 GB 包体积提示仍在；
   CI 使用匹配 SDK 的 acdev 1.2.3。接下来确认 CI 完整源码构建。
+
+### 2026-12-07 功能回归与完整包验证
+
+- 修复 actions 会话令牌遗漏、同日日期过滤和上传参数校验；5 项测试、
+  34 个断言通过，`acdev check --platform linux` 与 `acdev build` 再次通过。
+- 修复 WebSocket 上游连接尚未打开时丢失首次认证消息的问题，等待连接后发送。
+- CI `47813539941` 已成功编译安装 PhotoPrism，后续 FFmpeg latest 选择失败；
+  改用固定公开构建 URL 与发布资产 SHA-256 校验，保留 FFmpeg 许可证。
+- 新增合成 JPEG 与完整包冒烟测试，并纳入 CI；已验证启动、首页注入、管理员
+  action 登录，剩余功能待 CI 验证，不能视为已通过。
+- 本机 Docker/WSL 在测试时多次退出，随后 Windows 报分页空间不足；停止 Docker
+  释放测试资源，完整运行验证交由 GitHub Linux CI。
