@@ -30,7 +30,16 @@ const errors = new Response(backend.stderr).text();
 const call = { signal: AbortSignal.timeout(180_000), progress() {} };
 
 async function request(path: string, init: RequestInit = {}) {
-  return fetch(new URL(path, base), { ...init, unix: socket, signal: init.signal ?? call.signal });
+  let url = new URL(path, base);
+  for (let i = 0; i < 10; i++) {
+    const res = await fetch(url, { ...init, unix: socket, redirect: "manual", signal: init.signal ?? call.signal });
+    const location = res.headers.get("location");
+    if (![301, 302, 303, 307, 308].includes(res.status) || !location) return res;
+    url = new URL(location, url);
+    assert.equal(url.origin, base, "redirect must remain in the application");
+    if (res.status === 303 || ([301, 302].includes(res.status) && init.method === "POST")) init = { ...init, method: "GET", body: undefined };
+  }
+  throw new Error("too many redirects");
 }
 
 try {

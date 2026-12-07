@@ -32,8 +32,22 @@ jobs:
         run: |
           curl -fsSL "$ACDEV_DIST/install.sh" | sh -s -- --version "$ACDEV_VERSION" --no-modify-path
           echo "$HOME/.acdev/bin" >> "$GITHUB_PATH"
+      - name: Identify upstream version
+        id: upstream
+        run: echo "sha=$(git -C upstream rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: runtime-cache
+        with:
+          path: runtime
+          key: runtime-linux-v1-${{ steps.upstream.outputs.sha }}-${{ hashFiles('scripts/build-runtime.sh') }}
       - name: Build PhotoPrism runtime
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
         run: bash scripts/build-runtime.sh
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        with:
+          path: runtime
+          key: ${{ steps.runtime-cache.outputs.cache-primary-key }}
       - run: acdev --version
       - run: bun install --frozen-lockfile
       - run: bun test scripts/actions.test.js
