@@ -5,15 +5,16 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { delimiter, join } from "node:path";
 
-const runtimeDir = join(import.meta.dir, "runtime");
+const runtimeDir = join(import.meta.dir, "..", "runtime");
 const binDir = join(runtimeDir, "bin");
 const binaryPath = join(binDir, "photoprism");
-const publicDir = join(import.meta.dir, "public");
+const publicDir = join(import.meta.dir, "..", "public");
 const actionScriptPath = join(publicDir, "dopame", "actions.js");
 
 const dataDir = process.env.ACDE_APP_DATA ?? join(process.cwd(), ".photoprism-data");
 const storageDir = join(dataDir, "storage");
 const originalsDir = join(dataDir, "originals");
+const importDir = join(dataDir, "import");
 const databasePath = join(storageDir, "photoprism.db");
 
 const adminUser = "admin";
@@ -26,6 +27,7 @@ let child = null;
 function ensureDataDirs() {
   mkdirSync(storageDir, { recursive: true });
   mkdirSync(originalsDir, { recursive: true });
+  mkdirSync(importDir, { recursive: true });
 }
 
 function findFreePort() {
@@ -58,34 +60,26 @@ async function startUpstream() {
   }
 
   upstreamPort = await findFreePort();
-  const args = [
-    "start",
-    `--http-host=${upstreamHost}`,
-    `--http-port=${upstreamPort}`,
-    `--storage-path=${storageDir}`,
-    `--originals-path=${originalsDir}`,
-    `--database-driver=sqlite`,
-    `--database-dsn=${databasePath}`,
-    `--assets-path=${join(runtimeDir, "assets")}`,
-    "--auth-mode=password",
-    `--admin-user=${adminUser}`,
-    `--admin-password=${adminPassword}`,
-    "--site-url=http://acde.local/",
-    "--disable-tls",
-    "--log-level=info",
-  ];
+  const args = ["start"];
 
   const env = {
     ...process.env,
     PATH: [...new Set([binDir, process.env.PATH ?? ""])].join(delimiter),
+    PERL5LIB: join(runtimeDir, "share", "perl5"),
+    PHOTOPRISM_HTTP_HOST: upstreamHost,
+    PHOTOPRISM_HTTP_PORT: String(upstreamPort),
     PHOTOPRISM_STORAGE_PATH: storageDir,
     PHOTOPRISM_ORIGINALS_PATH: originalsDir,
+    PHOTOPRISM_IMPORT_PATH: importDir,
     PHOTOPRISM_DATABASE_DRIVER: "sqlite",
     PHOTOPRISM_DATABASE_DSN: databasePath,
     PHOTOPRISM_ASSETS_PATH: join(runtimeDir, "assets"),
+    PHOTOPRISM_AUTH_MODE: "password",
     PHOTOPRISM_ADMIN_USER: adminUser,
     PHOTOPRISM_ADMIN_PASSWORD: adminPassword,
     PHOTOPRISM_SITE_URL: "http://acde.local/",
+    PHOTOPRISM_DISABLE_TLS: "true",
+    PHOTOPRISM_LOG_LEVEL: "info",
   };
 
   child = spawn(binaryPath, args, { env, cwd: dataDir, stdio: ["ignore", "pipe", "pipe"] });
@@ -113,7 +107,7 @@ async function startUpstream() {
 
 function cleanHeaders(headers, keepHost = false) {
   const out = new Headers(headers);
-  for (const name of ["connection", "keep-alive", "upgrade", "proxy-connection", "transfer-encoding"]) {
+  for (const name of ["connection", "keep-alive", "upgrade", "proxy-connection", "transfer-encoding", "content-encoding"]) {
     out.delete(name);
   }
   if (!keepHost) {
@@ -164,6 +158,13 @@ function fallbackPage() {
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
 }
 
+function requestUrl(req) {
+  if (req.url.startsWith("http://") || req.url.startsWith("https://")) {
+    return new URL(req.url);
+  }
+  return new URL(req.url, "http://acde.local");
+}
+
 function connectUpstreamSocket(ws) {
   const client = new WebSocket(`ws://${upstreamHost}:${upstreamPort}${ws.data.path}`);
   ws.data.client = client;
@@ -201,7 +202,7 @@ process.on("SIGINT", () => stopUpstream());
 Bun.serve({
   port: Number(process.env.PORT ?? 3000),
   fetch(req, server) {
-    const url = new URL(req.url);
+    const url = requestUrl(req);
     const upgrade = req.headers.get("upgrade")?.toLowerCase();
 
     if (url.pathname === "/dopame/actions.js") {

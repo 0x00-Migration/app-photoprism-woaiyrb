@@ -25,9 +25,31 @@ docker run --rm --platform linux/amd64 --pull=always \
     cp -a /out/ffmpeg/bin/. /out/bin/
     rm -rf /out/ffmpeg
 
-    cp -a /usr/share/perl5/Image /out/lib/perl/
+    mkdir -p /out/share/perl5
+    cp -a /usr/share/perl5/. /out/share/perl5/
     cp /usr/bin/exiftool /out/bin/exiftool
     chmod 755 /out/bin/*
+
+    # Bundle the shared libraries PhotoPrism links against (libvips, glib, ...).
+    collect_libs() {
+      local target="$1"
+      ldd "$target" 2>/dev/null | awk '/=> \// {print $3}' | while read -r lib; do
+        [ -e "$lib" ] || continue
+        local real
+        real="$(readlink -f "$lib")"
+        case "$real" in
+          */libc.so.6|*/ld-linux*|*/libm.so.6|*/libpthread.so.0|*/libdl.so.2|*/librt.so.1|*/libresolv.so.2|*/libnss_*|*/libgcc_s.so.1|*/libstdc++.so.6|*/libgomp.so.1|*/libatomic.so.1) continue ;;
+        esac
+        if ! grep -qxF "$real" /tmp/pp-libs; then
+          echo "$real" >> /tmp/pp-libs
+          cp -a -P "$lib" /out/lib/ 2>/dev/null || true
+          cp -a -P "$real" /out/lib/ 2>/dev/null || true
+          collect_libs "$real"
+        fi
+      done
+    }
+    : > /tmp/pp-libs
+    collect_libs /out/bin/photoprism
     echo "runtime ready: $(du -sh /out | cut -f1)"
   '
 

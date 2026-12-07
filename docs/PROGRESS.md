@@ -32,7 +32,7 @@
 - [x] 写 JS 后端启动器和配置
 - [x] 配置 `acde.config.jsonc` 与 actions
 - [x] 写 `README.md`、`LICENSE` 和补丁说明
-- [ ] 本地 `acdev check` / `acdev build` 验证
+- [x] 本地 `acdev check` / `acdev build` 验证（含真实运行时）
 - [ ] 推送到 GitHub 并查看 Actions
 
 ## 进度记录
@@ -56,3 +56,22 @@
   监听端口 `7897` 不一致，拉取构建镜像前需要先修正或改走 CI。
 - 本地 `acdev check` / `acdev build` 已通过（`runtime/` 为空占位，
   真实 PhotoPrism 运行时待构建后验证）。
+
+### 2026-12-07 运行时构建与适配层验证
+
+- Docker Desktop 代理从 `7890` 改为实际在听的 `7897`，Docker 数据仍在
+  `D:\Docker\data`。
+- 本地优先使用官方 Linux 包（`dl.photoprism.app/pkg/linux/amd64.tar.gz`，
+  406 MB）构建了 `runtime/`，并补齐 libvips 依赖闭包、静态 ffmpeg、
+  exiftool 和 Perl 模块；验证 `photoprism --version` 为
+  `261029-963b58c50-Linux-AMD64-Plus`，`ldd` 无缺失库。
+- 用 Ubuntu 容器真实启动 PhotoPrism：SQLite 迁移成功，
+  `/api/v1/status` 返回 `{"status":"operational"}`。
+- 用官方 `oven/bun:debian` 跑构建好的 `backend/src/server.js`：
+  `/api/v1/status` 200、`/dopame/actions.js` 200、首页 HTML 已注入
+  actions 脚本。
+- 修复 `src/server.ts`：改用 `PHOTOPRISM_*` 环境变量启动；
+  修正打包后 `../runtime`、`../public` 相对路径；兼容相对
+  `req.url`；转发时去掉 `content-encoding`，保证注入后的 HTML 正常。
+- CI 仍从上游源码构建 `runtime/`（`scripts/build-runtime.sh`），
+  本地 `runtime/` 不入库。
